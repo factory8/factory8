@@ -44,10 +44,10 @@ When a run stops waiting on an ask's question (it got an answer from any channel
 - **THEN** within 30 s its ask in Collie is closed and no longer answerable
 
 ### Requirement: The ask links to the waiting step's session
-The ask SHALL carry a link that opens the waiting step's session in the session viewer, so the engineer can read what led to the question before answering.
+The run's pane SHALL show, beside the ask, a link that opens the waiting step's session in the session viewer, so the engineer can read what led to the question before answering.
 
 #### Scenario: Context before answering
-- **WHEN** the engineer taps the link on `k3x9qa`'s ask
+- **WHEN** the engineer taps the link in `k3x9qa`'s pane
 - **THEN** the session viewer opens the session of `k3x9qa`'s design step
 
 ### Requirement: The inbox is gated by a token

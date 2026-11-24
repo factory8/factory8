@@ -26,7 +26,7 @@
   - that the copy is unchanged afterwards (`find <copy> -newer <stamp>` prints nothing).
 
   D1 then names the pick by its rule, and D4 and D5 keep only that viewer's variant.
-- [ ] 8.2 Collie spike (*user* + me; design D5; after 8.6, which the user moved ahead of it on 2026-11-22, since the spike's program was most of the inbox). The inbox's image, its `text` asks seeded with `seedAsk` and served through `wireListener` behind the bearer check, at a temporary IngressRoute on `factory8-inbox.libre.pod`. Done when D5 records:
+- [x] 8.2 Collie spike (*user* + me; design D5; after 8.6, which the user moved ahead of it on 2026-11-22, since the spike's program was most of the inbox). The inbox's image, its `text` asks seeded with `seedAsk` and served through `wireListener` behind the bearer check, at a temporary IngressRoute on `factory8-inbox.libre.pod`. Done when D5 records:
   - whether the user's Collie attaches it with `collie durable attach --url` and trusts the host's certificate, or which fallback we use;
   - that the ask reaches the phone as one push, and the typed reply reaches the sink;
   - that `decideAsk` closes the ask on the phone, and a tap after that shows it as too late;

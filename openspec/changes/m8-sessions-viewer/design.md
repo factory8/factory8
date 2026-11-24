@@ -179,7 +179,7 @@ That covers the stuck-step case in the spec. M2's `f8 watch` stays the live view
 - **The ask.**
   - One workspace, `factory8`, and one pane per waiting run, titled by the run ID.
   - The question is seeded as a `text` ask (`seedAsk`) with a 2000-character limit. Its title is `<runId> · <stage>` and its notification line is the question cut to fit.
-  - Its body ends with a link to the waiting step's session in the viewer. The base URL is `FACTORY8_VIEWER_URL`.
+  - Beside it, the pane has a `link` item to the waiting step's session in the viewer, labelled `<stage> session`. Collie shows an ask's body as plain text, so a URL there can't be tapped (8.2). The base URL is `FACTORY8_VIEWER_URL`.
   - The session ID comes from `<runId>-<stage>/state/session` on the session-log volume, which the inbox mounts read-only at `/sessions`, as the viewer does (D2). So the inbox runs in `factory8-sandboxes` too. The adapter writes that file when the session starts.
   - The link is `<FACTORY8_VIEWER_URL>/sessions/<id>`, agentsview's form. On a phone that isn't signed in yet, it opens the SSO sign-in first, then the session (D4).
   - `askId` is a hash of run ID, stage and question, so the same question keeps its ask, and its single push, across inbox restarts.
@@ -188,6 +188,18 @@ That covers the stuck-step case in the spec. M2's `f8 watch` stays the live view
   - otherwise it replies `too-late`, and nothing is sent.
 - **Closing.** On each poll, an open ask whose run no longer waits on its question is closed with `decideAsk` (decided by the program), and its pane is closed.
 - **Attaching.** *user*, on the Collie Deployment: the token in an env var, then `collie durable attach factory8 --url https://factory8-inbox.libre.pod --token-env FACTORY8_INBOX_TOKEN`. The spike (8.2) checks that Collie trusts the cluster CA for that host. If it doesn't, the fallback is the inbox as a sidecar in Collie's pod on `http://127.0.0.1:<port>`, which the wire allows. That would mean editing the user's Collie Deployment, outside this repo.
+  - **Found by the spike (8.2, 2026-11-22), before attaching:**
+    - Collie is a Bun binary whose CA bundle lacks the cluster's root CA: from Collie's container, a fetch to a `libre.pod` host fails with `UNABLE_TO_GET_ISSUER_CERT_LOCALLY`. The same fetch with `NODE_EXTRA_CA_CERTS` set to that root succeeds. `*.libre.pod` resolves there through the cluster's DNS.
+    - So the URL needs no fallback, but needs two additions to Collie's Deployment, which Flux manages from the marketplace repo:
+      - trust for the root CA, by the cluster's usual CA pattern; Bun honors both `SSL_CERT_FILE` and `NODE_EXTRA_CA_CERTS`. This is librepod/marketplace#402;
+      - the token's env var: `FACTORY8_INBOX_TOKEN` is a custom setting of the Collie app, kept in OpenBao `apps/collie`, which reaches Collie through `envFrom` on `collie-settings` (librepod/marketplace#404).
+    - The inbox's Deployment, Service and IngressRoute are `deploy/inbox.yaml`, on `websecure` only. 8.7 adds the ExternalSecret, reading the same OpenBao key, so the token has one copy.
+  - **Attached (2026-11-23):** `collie durable attach factory8 --url https://factory8-inbox.libre.pod --token-env FACTORY8_INBOX_TOKEN` in Collie's container, then a restart of Collie's pod, after which `collie durable list` shows it `loaded`. `collie restart` doesn't work there: it starts a second server, which fails on the port the first one holds.
+  - **On the phone (2026-11-24),** with two `gated` runs on #18, both waiting after their plan step:
+    - each ask pushed once per device. Collie holds a push while the app is open, and drops it once the ask is seen there;
+    - a reply of `stop` in Collie reached the sink, and the run ended rejected;
+    - the other run, answered with `f8 answer`, had its ask closed by `decideAsk` on the next poll. Collie then sent a push that removes the notification, so no stale notification is left to tap. The too-late reply, a tap in the window before that poll, is covered by the sink's tests (8.6);
+    - the session's URL at the end of the ask's text shows, but as plain text: it has to be copied to open. Collie shows an ask's text as is. A pane's `link` item (`href` and a short label), or a `markdown` item, is shown as a link.
 - **Rejected:**
   - **the Temporal UI's Signal button:** no code, but no notification, and the user wants the phone;
   - **ntfy:** notifications with buttons only, no free-text reply;

@@ -6,7 +6,7 @@ import { setTimeout as sleep } from 'node:timers/promises';
 import { createCore, type PaneHandle, wireListener } from '@colliepwa/durable-sdk';
 import { Client, Connection } from '@temporalio/client';
 import type { RunState } from '../../worker/src/flow.ts';
-import { gated, link, seeded, sink, waiting } from './inbox.ts';
+import { gated, link, seeded, sessionLink, sink, waiting } from './inbox.ts';
 
 const token = process.env.FACTORY8_INBOX_TOKEN, viewer = process.env.FACTORY8_VIEWER_URL;
 if (!token || !viewer) throw new Error('FACTORY8_INBOX_TOKEN and FACTORY8_VIEWER_URL must be set');
@@ -30,8 +30,10 @@ async function poll() {
     if (cur?.askId === w.askId) continue;
     cur?.pane.decideAsk(cur.askId); // the run moved on to a new question
     const pane = cur?.pane ?? tab.pane(w.runId, { title: w.runId, harness: 'factory8' });
-    pane.seedAsk(seeded(w, link(viewer!, '/sessions', w.runId, w.stage)), sink(w.runId, stateOf, signal));
+    pane.seedAsk(seeded(w), sink(w.runId, stateOf, signal));
     open.set(w.runId, { pane, askId: w.askId });
+    const href = link(viewer!, '/sessions', w.runId, w.stage);
+    if (href) pane.event(sessionLink(w.stage, href));
   }
   for (const [runId, { pane, askId }] of open) {
     if (now.some(w => w.runId === runId)) continue;

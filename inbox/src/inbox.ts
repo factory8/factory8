@@ -2,7 +2,7 @@
 import { createHash, timingSafeEqual } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import type { RequestListener } from 'node:http';
-import { type Ask, type AskSink, bytes, CAPS, cut, HttpError, type SeededAsk } from '@colliepwa/durable-sdk';
+import { type Ask, type AskSink, CAPS, cut, HttpError, type ProgramEvent, type SeededAsk } from '@colliepwa/durable-sdk';
 import type { RunState } from '../../worker/src/flow.ts';
 
 export interface Waiting { runId: string; stage: string; question: string; askId: string }
@@ -25,15 +25,20 @@ export function link(viewerUrl: string, sessions: string, runId: string, stage: 
   return /^[\w-]+$/.test(id) ? `${viewerUrl}/sessions/${id}` : undefined; // the sandbox writes that file: an ID or nothing
 }
 
-// A text ask titled by run and stage, its body the question and then the link, cut so the link always fits.
-export function seeded(w: Waiting, href?: string): SeededAsk {
-  const tail = href ? `\n\n${href}` : '', title = `${w.runId} · ${w.stage}`;
+// A text ask titled by run and stage, its body the question, cut to fit.
+export function seeded(w: Waiting): SeededAsk {
+  const title = `${w.runId} · ${w.stage}`;
   const ask: Ask = {
     id: w.askId, kind: 'text', toolCallId: w.askId, itemId: w.askId, revision: 1, title, options: [], maxLength: 2000,
-    reason: cut(w.question, CAPS.reason - bytes(tail), true) + tail, push: { title, line: w.question },
+    reason: cut(w.question, CAPS.reason, true), push: { title, line: w.question },
   };
   return { askId: w.askId, toolCallId: w.askId, argsHash: w.askId, ask, openedAt: new Date().toISOString() };
 }
+
+// The session as a link item in the run's pane: Collie shows an ask's body as plain text (8.2). One id per pane, so
+// the run's next question replaces it with that step's session.
+export const sessionLink = (stage: string, href: string): ProgramEvent =>
+  ({ type: 'item', item: { id: 'session', kind: 'link', href, label: `${stage} session` } });
 
 // A reply answers the run only while it still waits on that ask's question; the workflow drops a racing second one (D6).
 export const sink = (

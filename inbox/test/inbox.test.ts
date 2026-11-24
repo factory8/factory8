@@ -6,7 +6,7 @@ import type { AddressInfo } from 'node:net';
 import { tmpdir } from 'node:os';
 import { createCore, HttpError } from '@colliepwa/durable-sdk';
 import type { RunState } from '../../worker/src/flow.ts';
-import { askId, gated, link, seeded, sink, waiting } from '../src/inbox.ts';
+import { askId, gated, link, seeded, sessionLink, sink, waiting } from '../src/inbox.ts';
 
 const asking: RunState = { stage: 'design', question: 'PostgreSQL or SQLite?', steps: [] };
 
@@ -38,16 +38,18 @@ test('the link opens the step\'s session, by the ID in its state folder', () => 
   assert.equal(link('https://v', dir, 'k3x9qa', 'review-1'), undefined, 'not an ID');
 });
 
-test('the ask is a text ask the SDK takes, and a long question is cut so the link still ends it', () => {
+test('the ask is a text ask the SDK takes, its body the question cut to fit, and the session a link item beside it', () => {
   const w = waiting([{ runId: 'k3x9qa', state: { ...asking, question: 'é'.repeat(3000) } }])[0];
-  const r = seeded(w, 'https://v/sessions/abc');
+  const r = seeded(w);
   assert.equal(r.ask.title, 'k3x9qa · design');
-  assert.ok(r.ask.reason!.endsWith('…\n\nhttps://v/sessions/abc'));
-  assert.ok(Buffer.byteLength(r.ask.reason!) <= 2048);
+  assert.equal(r.ask.reason, 'é'.repeat(3000).slice(0, 1022) + '…');
   const pane = createCore({ hostName: 't', allowAlways: false }).workspace('w', { title: 'W' }).tab('t', { title: 'T' }).pane('k3x9qa', { title: 'k3x9qa', harness: 'factory8' });
   pane.seedAsk(r, { answer: () => ({ taken: true }) });
   assert.deepEqual(pane.openAsks.map(a => [a.id, a.kind, a.maxLength]), [[w.askId, 'text', 2000]]);
-  assert.equal(seeded(w).ask.reason, 'é'.repeat(3000).slice(0, 1022) + '…', 'no link: the question alone, cut');
+  assert.deepEqual(sessionLink('design', 'https://v/sessions/abc'),
+    { type: 'item', item: { id: 'session', kind: 'link', href: 'https://v/sessions/abc', label: 'design session' } });
+  pane.event(sessionLink('design', 'https://v/sessions/abc'));
+  assert.throws(() => pane.event(sessionLink('design', 'http://v/sessions/abc')), TypeError, 'the SDK checks the href');
 });
 
 // A sink for run k3x9qa whose state is `state`, recording what it queried and signalled.
