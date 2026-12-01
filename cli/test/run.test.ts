@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { parseArgs, repoUrl, resultLine, startOf } from '../src/run.ts';
+import { parseArgs, repoUrl, resultLine, startOf, stdinAnswer } from '../src/run.ts';
 
 test('the repo URL is https://github.com/owner/repo whatever the remote form, lowercased', () => {
   for (const remote of [
@@ -20,8 +20,9 @@ test('the arguments: run, run --flow <name>, a malformed flow name, and answer',
   assert.deepEqual(parseArgs(['run', '--flow', 'fixBug2', '12']), { cmd: 'run', flow: 'fixBug2', issue: 12 });
   assert.deepEqual(parseArgs(['answer', 'k3x9qa', 'use PostgreSQL']), { cmd: 'answer', run: 'k3x9qa', text: 'use PostgreSQL' });
   assert.deepEqual(parseArgs(['answer', 'k3x9qa', 'use', 'PostgreSQL']), { cmd: 'answer', run: 'k3x9qa', text: 'use PostgreSQL' });
+  assert.deepEqual(parseArgs(['answer', 'k3x9qa']), { cmd: 'answer', run: 'k3x9qa' });
   for (const bad of [[], ['run'], ['run', 'x'], ['run', '0'], ['run', '--flow', '9-x', '12'], ['run', '--flow', 'Gated', '12'],
-    ['run', '--flow', 'fix-bug', '12'], ['run', '--flow', 'ship'], ['run', '--flow'], ['answer', 'k3x9qa'], ['ship', '12']])
+    ['run', '--flow', 'fix-bug', '12'], ['run', '--flow', 'ship'], ['run', '--flow'], ['answer'], ['ship', '12']])
     assert.equal(parseArgs(bad), undefined, bad.join(' '));
 });
 
@@ -29,6 +30,14 @@ test('a blank answer is no answer', () => {
   for (const text of [[''], [' '], [' ', ' '], ['\t']])
     assert.equal(parseArgs(['answer', 'k3x9qa', ...text]), undefined, JSON.stringify(text));
   assert.deepEqual(parseArgs(['answer', 'k3x9qa', ' use PostgreSQL ']), { cmd: 'answer', run: 'k3x9qa', text: ' use PostgreSQL ' });
+});
+
+test('an answer from stdin is trimmed, and blank is none', () => {
+  assert.equal(stdinAnswer('yes\n'), 'yes');
+  assert.equal(stdinAnswer('\nuse PostgreSQL\n'), 'use PostgreSQL');
+  assert.equal(stdinAnswer('a\n\nb\n'), 'a\n\nb');
+  for (const raw of ['', '\n', '  \n\t'])
+    assert.equal(stdinAnswer(raw), undefined, JSON.stringify(raw));
 });
 
 test('a run started once any workflow task completed, even after a failed one; else it can\'t start', () => {
