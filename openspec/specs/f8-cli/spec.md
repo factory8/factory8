@@ -36,7 +36,7 @@
 - **THEN** it prints the usage and exits non-zero without starting a run
 
 ### Requirement: f8 answer answers a waiting run
-`f8 answer <run> "<text>"` SHALL send the text as the answer to that run's open question and exit 0. When the run doesn't exist or isn't waiting, it SHALL print why and exit non-zero: the run's current stage when it is running with a `state` to show (`run <run> is on <stage>, not waiting`), else `run <run> is running, not waiting`; `run <run> ended (<status>)` when it has ended; `no run <run>` when it doesn't exist.
+`f8 answer <run> "<text>"` SHALL send the text as the answer to that run's open question and exit 0. `f8 answer <run>`, with no text, SHALL print the run's question (`question: …`, as `f8 run` does) and then read the answer from stdin, sending it with the whitespace at its ends removed but its inner newlines kept. A blank answer, on the command line or from stdin, SHALL print the usage and exit non-zero without answering. When the run doesn't exist or isn't waiting, it SHALL print why and exit non-zero, before reading anything: the run's current stage when it is running with a `state` to show (`run <run> is on <stage>, not waiting`), else `run <run> is running, not waiting`; `run <run> ended (<status>)` when it has ended; `no run <run>` when it doesn't exist.
 
 #### Scenario: Answer
 - **WHEN** run `k3x9qa` waits on a question and the user runs `f8 answer k3x9qa "use PostgreSQL"`
@@ -57,6 +57,17 @@
 #### Scenario: No such run
 - **WHEN** the user answers a run that doesn't exist
 - **THEN** `f8 answer` prints `no run k3x9qa` and exits non-zero
+
+#### Scenario: Answer from stdin
+- **WHEN** run `k3x9qa` waits on a question and the user runs `f8 answer k3x9qa < answer.md`
+- **THEN** the question is printed first, and the run receives the file's text with the whitespace at its ends removed
+
+- **WHEN** run `k3x9qa` waits on a question and the user runs `f8 answer k3x9qa`, types an answer, and ends it with Ctrl-D
+- **THEN** the question is printed first, and the run receives the typed text with the whitespace at its ends removed
+
+#### Scenario: Blank answer refused
+- **WHEN** the answer is blank, given on the command line or read from stdin
+- **THEN** `f8 answer` prints the usage and exits non-zero without answering the run
 
 ### Requirement: f8 run --flow starts any flow on the repo's queue
 `f8 run --flow <name> <issue>` SHALL start the workflow `<name>Workflow` on the clone's repo's queue, `factory8/<owner>/<repo>`, for every name, `sdlc` and `ship` included. A name SHALL start with a lowercase letter and hold only letters and digits. While it waits, `f8` SHALL print stage changes and questions as for a ship run.
