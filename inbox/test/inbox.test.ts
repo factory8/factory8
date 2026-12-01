@@ -47,7 +47,7 @@ test('the ask is a text ask the SDK takes, its body the question cut to fit, and
   pane.seedAsk(r, { answer: () => ({ taken: true }) });
   assert.deepEqual(pane.openAsks.map(a => [a.id, a.kind, a.maxLength]), [[w.askId, 'text', 2000]]);
   assert.deepEqual(sessionLink('design', 'https://v/sessions/abc'),
-    { type: 'item', item: { id: 'session', kind: 'link', href: 'https://v/sessions/abc', label: 'design session' } });
+    { type: 'item', item: { id: 'session', kind: 'link', href: 'https://v/sessions/abc', label: '🔎 design session' } });
   pane.event(sessionLink('design', 'https://v/sessions/abc'));
   assert.throws(() => pane.event(sessionLink('design', 'http://v/sessions/abc')), TypeError, 'the SDK checks the href');
 });

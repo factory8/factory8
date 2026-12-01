@@ -15,7 +15,7 @@ spec:
       automountServiceAccountToken: false
       containers:
         - name: inbox
-          image: factory8-inbox:n7c9d9bvd6vghpasbx4s333drxwfsgcb
+          image: factory8-inbox:fm2l1kga91a3df8jfma839l1zrqh3s18
           imagePullPolicy: Never
           ports: [{ containerPort: 8080 }]
           env:

@@ -38,7 +38,7 @@ export function seeded(w: Waiting): SeededAsk {
 // The session as a link item in the run's pane: Collie shows an ask's body as plain text (8.2). One id per pane, so
 // the run's next question replaces it with that step's session.
 export const sessionLink = (stage: string, href: string): ProgramEvent =>
-  ({ type: 'item', item: { id: 'session', kind: 'link', href, label: `${stage} session` } });
+  ({ type: 'item', item: { id: 'session', kind: 'link', href, label: `🔎 ${stage} session` } });
 
 // A reply answers the run only while it still waits on that ask's question; the workflow drops a racing second one (D6).
 export const sink = (

@@ -179,7 +179,7 @@ That covers the stuck-step case in the spec. M2's `f8 watch` stays the live view
 - **The ask.**
   - One workspace, `factory8`, and one pane per waiting run, titled by the run ID.
   - The question is seeded as a `text` ask (`seedAsk`) with a 2000-character limit. Its title is `<runId> · <stage>` and its notification line is the question cut to fit.
-  - Beside it, the pane has a `link` item to the waiting step's session in the viewer, labelled `<stage> session`. Collie shows an ask's body as plain text, so a URL there can't be tapped (8.2). The base URL is `FACTORY8_VIEWER_URL`.
+  - Beside it, the pane has a `link` item to the waiting step's session in the viewer, labelled `🔎 <stage> session`. Collie shows an ask's body as plain text, so a URL there can't be tapped (8.2). The base URL is `FACTORY8_VIEWER_URL`.
   - The session ID comes from `<runId>-<stage>/state/session` on the session-log volume, which the inbox mounts read-only at `/sessions`, as the viewer does (D2). So the inbox runs in `factory8-sandboxes` too. The adapter writes that file when the session starts.
   - The link is `<FACTORY8_VIEWER_URL>/sessions/<id>`, agentsview's form. On a phone that isn't signed in yet, it opens the SSO sign-in first, then the session (D4).
   - `askId` is a hash of run ID, stage and question, so the same question keeps its ask, and its single push, across inbox restarts.
@@ -200,6 +200,9 @@ That covers the stuck-step case in the spec. M2's `f8 watch` stays the live view
     - a reply of `stop` in Collie reached the sink, and the run ended rejected;
     - the other run, answered with `f8 answer`, had its ask closed by `decideAsk` on the next poll. Collie then sent a push that removes the notification, so no stale notification is left to tap. The too-late reply, a tap in the window before that poll, is covered by the sink's tests (8.6);
     - the session's URL at the end of the ask's text shows, but as plain text: it has to be copied to open. Collie shows an ask's text as is. A pane's `link` item (`href` and a short label), or a `markdown` item, is shown as a link.
+  - **First answers (8.8, 2026-12-01):**
+    - the link item shows in the run's pane, above the answer box. Tapping the notification opens the ask without it, so the pane is reached from Collie's list: workspace Factory8, tab Waiting runs;
+    - Collie's push that removes a notification is skipped once the day's push budget is spent, so after a busy day a closed ask's notification can stay on a device.
 - **Rejected:**
   - **the Temporal UI's Signal button:** no code, but no notification, and the user wants the phone;
   - **ntfy:** notifications with buttons only, no free-text reply;

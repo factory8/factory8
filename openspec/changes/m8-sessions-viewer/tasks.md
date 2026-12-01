@@ -81,11 +81,11 @@
   - *user*: the token is in OpenBao, the image is imported, the manifests are applied, and the inbox is attached in Collie as 8.2 recorded;
   - `curl https://factory8-inbox.libre.pod/session/v1/hello` without the token answers 401.
 - [ ] 8.8 First answers from the phone (after 8.7). Done when, on factory8/factory8:
-  - a ship run whose design step asks a question pushes one notification to the phone within 30 s, while no pod of the run exists;
-  - the ask's link opens that step's session in the viewer, with the thinking that led to the question;
-  - a reply in Collie resumes the step, and its pane closes;
-  - restarting the inbox while a run waits pushes no second notification;
-  - a second waiting run answered with `f8 answer` has its Collie ask closed within 30 s, and a tap on it after that is refused as too late;
+  - (done 2026-12-01, run `dilx7h` on #33: pushed 1 s after its pod was gone) a ship run whose design step asks a question pushes one notification to the phone within 30 s, while no pod of the run exists;
+  - (done 2026-12-01, run `jvdy64`: the link in the pane) the ask's link opens that step's session in the viewer, with the thinking that led to the question;
+  - (done 2026-12-01, `dilx7h`) a reply in Collie resumes the step, and its pane closes;
+  - (done 2026-12-01, `jvdy64`: no push after the restart, by Collie's push log) restarting the inbox while a run waits pushes no second notification;
+  - (done 2026-12-01, `jvdy64`: closed 6 s after `f8 answer`, before a reply could be sent; too late is covered by the sink's tests) a second waiting run answered with `f8 answer` has its Collie ask closed within 30 s, and a tap on it after that is refused as too late;
   - the user merges or closes each PR.
 
 ## Workflow follow-up
