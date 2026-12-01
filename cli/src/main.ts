@@ -5,7 +5,7 @@ import { randomInt } from 'node:crypto';
 import { Client, Connection, type WorkflowHandle, WorkflowExecutionAlreadyStartedError, WorkflowFailedError } from '@temporalio/client';
 import type { RunState } from '../../worker/src/flow.ts';
 import { taskQueue } from '../../worker/src/queue.ts';
-import { parseArgs, repoUrl, resultLine, startOf } from './run.ts';
+import { notWaiting, parseArgs, repoUrl, resultLine, startOf } from './run.ts';
 
 const args = parseArgs(process.argv.slice(2));
 if (!args) {
@@ -20,12 +20,15 @@ const client = new Client({ connection });
 const stateOf = (id: string) => client.workflow.getHandle(id).query<RunState>('state').catch(() => undefined);
 
 if (args.cmd === 'answer') {
-  const s = await stateOf(args.run);
+  const handle = client.workflow.getHandle(args.run);
+  const s = await handle.query<RunState>('state').catch(() => undefined);
   if (!s?.question) {
-    console.error(`run ${args.run} isn't waiting for an answer`);
+    // What the run is doing instead (#33): the status from one describe — absent when the run doesn't exist.
+    const name = await handle.describe().then(i => i.status.name).catch(() => undefined);
+    console.error(notWaiting(args.run, s?.stage || undefined, name));
     process.exit(1);
   }
-  await client.workflow.getHandle(args.run).signal('answer', args.text);
+  await handle.signal('answer', args.text);
   await connection.close();
   process.exit(0);
 }

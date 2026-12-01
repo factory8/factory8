@@ -36,15 +36,27 @@
 - **THEN** it prints the usage and exits non-zero without starting a run
 
 ### Requirement: f8 answer answers a waiting run
-`f8 answer <run> "<text>"` SHALL send the text as the answer to that run's open question and exit 0. When the run doesn't exist or isn't waiting, it SHALL print why and exit non-zero.
+`f8 answer <run> "<text>"` SHALL send the text as the answer to that run's open question and exit 0. When the run doesn't exist or isn't waiting, it SHALL print why and exit non-zero: the run's current stage when it is running with a `state` to show (`run <run> is on <stage>, not waiting`), else `run <run> is running, not waiting`; `run <run> ended (<status>)` when it has ended; `no run <run>` when it doesn't exist.
 
 #### Scenario: Answer
 - **WHEN** run `k3x9qa` waits on a question and the user runs `f8 answer k3x9qa "use PostgreSQL"`
 - **THEN** the run receives the answer and resumes the waiting step
 
-#### Scenario: Not waiting
-- **WHEN** the user answers a run that has no open question
-- **THEN** `f8 answer` prints that the run isn't waiting and exits non-zero
+#### Scenario: Not waiting, on a stage
+- **WHEN** the user answers run `k3x9qa`, which is running with a current stage and no open question
+- **THEN** `f8 answer` prints `run k3x9qa is on <stage>, not waiting` and exits non-zero
+
+#### Scenario: Not waiting, no state to show
+- **WHEN** the user answers a running run with no `state` to show, such as an SDLC run
+- **THEN** `f8 answer` prints `run k3x9qa is running, not waiting` and exits non-zero
+
+#### Scenario: Not waiting, ended
+- **WHEN** the user answers a run that has ended
+- **THEN** `f8 answer` prints `run k3x9qa ended (<status>)` — the status lowercased, underscores as spaces — and exits non-zero
+
+#### Scenario: No such run
+- **WHEN** the user answers a run that doesn't exist
+- **THEN** `f8 answer` prints `no run k3x9qa` and exits non-zero
 
 ### Requirement: f8 run --flow starts any flow on the repo's queue
 `f8 run --flow <name> <issue>` SHALL start the workflow `<name>Workflow` on the clone's repo's queue, `factory8/<owner>/<repo>`, for every name, `sdlc` and `ship` included. A name SHALL start with a lowercase letter and hold only letters and digits. While it waits, `f8` SHALL print stage changes and questions as for a ship run.
