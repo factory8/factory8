@@ -1,15 +1,17 @@
 #!/usr/bin/env node
-// f8 (M1 design D5, M6 D13, M7 D5): `f8 run [--flow <name>] <issue>` in a clone, and `f8 answer <run> <text>`. Temporal is at TEMPORAL_ADDRESS, by default a port-forward on localhost:7233.
+// f8 (M1 design D5, M6 D13, M7 D5): `f8 run [--flow <name>] <issue>` in a clone, and `f8 answer <run> [<text>]`, reading
+// the answer from stdin when no text is given (#32). Temporal is at TEMPORAL_ADDRESS, by default a port-forward on localhost:7233.
 import { execFileSync } from 'node:child_process';
 import { randomInt } from 'node:crypto';
 import { Client, Connection, type WorkflowHandle, WorkflowExecutionAlreadyStartedError, WorkflowFailedError } from '@temporalio/client';
 import type { RunState } from '../../worker/src/flow.ts';
 import { taskQueue } from '../../worker/src/queue.ts';
-import { parseArgs, repoUrl, resultLine, startOf } from './run.ts';
+import { parseArgs, repoUrl, resultLine, startOf, stdinAnswer } from './run.ts';
 
+const usage = 'usage: f8 run [--flow <name>] <issue number>\n       f8 answer <run> [<text>]';
 const args = parseArgs(process.argv.slice(2));
 if (!args) {
-  console.error('usage: f8 run [--flow <name>] <issue number>\n       f8 answer <run> "<text>"');
+  console.error(usage);
   process.exit(2);
 }
 
@@ -25,7 +27,21 @@ if (args.cmd === 'answer') {
     console.error(`run ${args.run} isn't waiting for an answer`);
     process.exit(1);
   }
-  await client.workflow.getHandle(args.run).signal('answer', args.text);
+  // No text: the question prints first, then the answer is read from stdin (#32) — only after the waiting check above,
+  // so a run that can't be answered exits rather than hanging the engineer on an open stdin.
+  let text = args.text;
+  if (text === undefined) {
+    console.error(`question: ${s.question}`);
+    if (process.stdin.isTTY) console.error('type the answer, then end it with Ctrl-D');
+    const chunks: Buffer[] = [];
+    for await (const chunk of process.stdin) chunks.push(chunk as Buffer);
+    text = stdinAnswer(Buffer.concat(chunks).toString('utf8'));
+    if (text === undefined) {
+      console.error(usage);
+      process.exit(2);
+    }
+  }
+  await client.workflow.getHandle(args.run).signal('answer', text);
   await connection.close();
   process.exit(0);
 }

@@ -8,14 +8,16 @@ export function repoUrl(remote: string) {
   return `https://github.com/${m[1]}/${m[2]}`.toLowerCase();
 }
 
-export type Command = { cmd: 'run'; flow: string; issue: number } | { cmd: 'answer'; run: string; text: string };
+export type Command = { cmd: 'run'; flow: string; issue: number } | { cmd: 'answer'; run: string; text?: string };
 
-// `f8 run [--flow <name>] <issue>` and `f8 answer <run> <text>`; undefined means print the usage (M6 D13, M7 D5).
-// Any flow name that makes `<name>Workflow` a valid workflow type: the repo's worker says whether it has it.
+// `f8 run [--flow <name>] <issue>` and `f8 answer <run> [<text>]`, the answer read from stdin when no text (#32);
+// undefined means print the usage (M6 D13, M7 D5). Any flow name that makes `<name>Workflow` a valid workflow type:
+// the repo's worker says whether it has it.
 export function parseArgs(argv: string[]): Command | undefined {
   const [cmd, ...rest] = argv;
   // A blank answer is no answer (#19): the text is kept as typed, only the check trims.
   if (cmd === 'answer') {
+    if (rest.length === 1) return rest[0] ? { cmd, run: rest[0] } : undefined;
     const text = rest.slice(1).join(' ');
     return text.trim() ? { cmd, run: rest[0], text } : undefined;
   }
@@ -24,6 +26,12 @@ export function parseArgs(argv: string[]): Command | undefined {
   const issue = Number(rest[0]);
   if (!/^[a-z][a-zA-Z0-9]*$/.test(flow) || rest.length !== 1 || !Number.isInteger(issue) || issue < 1) return undefined;
   return { cmd, flow, issue };
+}
+
+// An answer from stdin (#32): the whitespace at its edges is the medium's, not the answer's, so only that is trimmed;
+// what's left blank is no answer (#19).
+export function stdinAnswer(raw: string): string | undefined {
+  return raw.trim() || undefined;
 }
 
 // Whether a run started, from its history (M7 D5): true once any workflow task completed, else the first failed task's
