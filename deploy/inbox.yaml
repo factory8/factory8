@@ -1,0 +1,72 @@
+# The Collie inbox (M8 design D5): each run waiting on a question, as a text ask in Collie, at factory8-inbox.libre.pod.
+# Its image comes from `nix build .#inbox-image -o result-inbox`, tagged by Nix hash and updated here after an import.
+# Collie sends the token, the only gate: no SSO, and TLS only. The token is Collie's own setting in OpenBao, so it has one copy.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: factory8-inbox
+  namespace: factory8-sandboxes
+spec:
+  replicas: 1
+  selector: { matchLabels: { app: factory8-inbox } }
+  template:
+    metadata: { labels: { app: factory8-inbox } }
+    spec:
+      automountServiceAccountToken: false
+      containers:
+        - name: inbox
+          image: factory8-inbox:fm2l1kga91a3df8jfma839l1zrqh3s18
+          imagePullPolicy: Never
+          ports: [{ containerPort: 8080 }]
+          env:
+            - { name: TEMPORAL_ADDRESS, value: temporal-frontend.factory8:7233 }
+            - { name: FACTORY8_VIEWER_URL, value: https://factory8-sessions.libre.pod }
+            - name: FACTORY8_INBOX_TOKEN
+              valueFrom: { secretKeyRef: { name: factory8-inbox, key: token } }
+          # A step's session ID, for the ask's link to the viewer.
+          volumeMounts: [{ name: sessions, mountPath: /sessions, readOnly: true }]
+      volumes:
+        - name: sessions
+          persistentVolumeClaim: { claimName: factory8-sessions, readOnly: true }
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: factory8-inbox
+  namespace: factory8-sandboxes
+spec:
+  selector: { app: factory8-inbox }
+  ports: [{ port: 8080 }]
+---
+apiVersion: traefik.io/v1alpha1
+kind: IngressRoute
+metadata:
+  name: factory8-inbox
+  namespace: factory8-sandboxes
+spec:
+  entryPoints: [websecure] # the token never crosses plain HTTP, not even to a redirect
+  routes:
+    - kind: Rule
+      match: Host(`factory8-inbox.libre.pod`)
+      services: [{ name: factory8-inbox, port: 8080 }]
+---
+# The token Collie sends: FACTORY8_INBOX_TOKEN in Collie's settings (D5).
+apiVersion: external-secrets.io/v1
+kind: ExternalSecret
+metadata:
+  name: factory8-inbox
+  namespace: factory8-sandboxes
+spec:
+  refreshInterval: 5m
+  secretStoreRef:
+    kind: ClusterSecretStore
+    name: openbao
+  target:
+    name: factory8-inbox
+    creationPolicy: Owner
+    deletionPolicy: Retain
+  data:
+    - secretKey: token
+      remoteRef:
+        key: apps/collie
+        property: FACTORY8_INBOX_TOKEN
