@@ -74,7 +74,7 @@
   - `nix build .#inbox-image` passes.
 
   `npm test` and `npm run typecheck` pass.
-- [ ] 8.7 Inbox deploy (*user* + me; design D5, Migration Plan; after 8.5, 8.6). Done when:
+- [x] 8.7 Inbox deploy (*user* + me; design D5, Migration Plan; after 8.5, 8.6). Done when:
   - `deploy/inbox.yaml` is in `deploy/kustomization.yaml`. It holds:
     - a Deployment in `factory8-sandboxes` with `TEMPORAL_ADDRESS`, `FACTORY8_VIEWER_URL`, the token, and the PVC `factory8-sessions` mounted read-only;
     - a Service, an IngressRoute and an ExternalSecret;

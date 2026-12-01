@@ -1,7 +1,6 @@
 # The Collie inbox (M8 design D5): each run waiting on a question, as a text ask in Collie, at factory8-inbox.libre.pod.
 # Its image comes from `nix build .#inbox-image -o result-inbox`, tagged by Nix hash and updated here after an import.
-# Collie sends the token, the only gate: no SSO, and TLS only. Until 8.7 adds an ExternalSecret and puts this file in
-# kustomization.yaml, the Secret factory8-inbox (key `token`) is made by hand and this file applied with -f.
+# Collie sends the token, the only gate: no SSO, and TLS only. The token is Collie's own setting in OpenBao, so it has one copy.
 apiVersion: apps/v1
 kind: Deployment
 metadata:
@@ -50,3 +49,24 @@ spec:
     - kind: Rule
       match: Host(`factory8-inbox.libre.pod`)
       services: [{ name: factory8-inbox, port: 8080 }]
+---
+# The token Collie sends: FACTORY8_INBOX_TOKEN in Collie's settings (D5).
+apiVersion: external-secrets.io/v1
+kind: ExternalSecret
+metadata:
+  name: factory8-inbox
+  namespace: factory8-sandboxes
+spec:
+  refreshInterval: 5m
+  secretStoreRef:
+    kind: ClusterSecretStore
+    name: openbao
+  target:
+    name: factory8-inbox
+    creationPolicy: Owner
+    deletionPolicy: Retain
+  data:
+    - secretKey: token
+      remoteRef:
+        key: apps/collie
+        property: FACTORY8_INBOX_TOKEN

@@ -8,3 +8,4 @@ resources:
   - projects/factory8.yaml
   - web.yaml
   - viewer.yaml
+  - inbox.yaml
