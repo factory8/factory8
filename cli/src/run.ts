@@ -44,6 +44,15 @@ export function startOf(events: HistoryEvent[]): true | string | undefined {
   return failed ? failed.failure?.message ?? 'its first workflow task failed' : undefined;
 }
 
+// The message for an answer to a run with no open question (#33): what the run is doing instead. `stage` is the
+// run's `state.stage` (undefined when it has no `state` or its stage is still empty), `status` is describe's status
+// name (undefined when the describe fails, which is how a run that doesn't exist reads).
+export function notWaiting(run: string, stage: string | undefined, status: string | undefined) {
+  if (!status) return `no run ${run}`;
+  if (status !== 'RUNNING') return `run ${run} ended (${status.toLowerCase().replaceAll('_', ' ')})`;
+  return stage ? `run ${run} is on ${stage}, not waiting` : `run ${run} is running, not waiting`;
+}
+
 // The line a run's result prints as, for every flow: its `url`, else its `summary`, else the result as JSON.
 export function resultLine(result: unknown) {
   const { url, summary } = (result ?? {}) as { url?: unknown; summary?: unknown };

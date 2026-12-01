@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { parseArgs, repoUrl, resultLine, startOf, stdinAnswer } from '../src/run.ts';
+import { notWaiting, parseArgs, repoUrl, resultLine, startOf, stdinAnswer } from '../src/run.ts';
 
 test('the repo URL is https://github.com/owner/repo whatever the remote form, lowercased', () => {
   for (const remote of [
@@ -47,6 +47,22 @@ test('a run started once any workflow task completed, even after a failed one; e
   assert.equal(startOf([{}, failed]), 'no such function');
   assert.equal(startOf([{}, failed, {}, completed]), true, 'the retry completed on another worker');
   assert.equal(startOf([{}]), undefined, 'the first task is pending');
+});
+
+test('an answer to a run that isn\'t waiting says what it\'s doing', () => {
+  // A run that moved on (its answer came from Collie or another `f8 answer`), or sits between steps, or still works
+  // before its question: its current stage.
+  assert.equal(notWaiting('k3x9qa', 'review-1', 'RUNNING'), 'run k3x9qa is on review-1, not waiting');
+  assert.equal(notWaiting('k3x9qa', 'implement-1', 'RUNNING'), 'run k3x9qa is on implement-1, not waiting');
+  // A running run with no `state` to show: an SDLC run, or a flow before its first step (`stage` still empty).
+  assert.equal(notWaiting('k3x9qa', undefined, 'RUNNING'), 'run k3x9qa is running, not waiting');
+  // A run that ended: describe's status name, lowercased, underscores as spaces, whatever its last stage.
+  assert.equal(notWaiting('k3x9qa', 'review-1', 'COMPLETED'), 'run k3x9qa ended (completed)');
+  assert.equal(notWaiting('k3x9qa', 'review-1', 'FAILED'), 'run k3x9qa ended (failed)');
+  assert.equal(notWaiting('k3x9qa', 'review-1', 'TERMINATED'), 'run k3x9qa ended (terminated)');
+  assert.equal(notWaiting('k3x9qa', 'review-1', 'CONTINUED_AS_NEW'), 'run k3x9qa ended (continued as new)');
+  // A describe that fails reads as no such run.
+  assert.equal(notWaiting('k3x9qa', undefined, undefined), 'no run k3x9qa');
 });
 
 test('a result prints as its url, else its summary, else JSON', () => {
